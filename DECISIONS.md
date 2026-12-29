@@ -32,3 +32,12 @@
 - **Decision:** Fix all root code defects using **Approach A** (minimal in-place reliability fixes, zero new dependencies). Do **not** alter existing baseline test assertions in `tests/test_baseline.py`.
 - **What we will do next:** Commit focused fixes for: (1) `ledger/db.py` (`Decimal` daily FX + atomic commit + unique `provider_ref` guard), (2) `checkout/api.py` (idempotency + over-refund guard under `BEGIN IMMEDIATE`), and (3) `worker/refund_worker.py` (atomic claim + provider idempotency key + reconcile-before-retry + `reconcile_in_flight()` recovery).
 - **What we will NOT do:** Will not introduce Redis/RabbitMQ/Postgres (violates no-new-dependencies rule) and will not claim "exactly-once across the network" — instead we achieve **at-least-once delivery with provider-side idempotency and ledger reconciliation (effectively-once financial effect)**.
+
+---
+
+## Decision 004 — Add Optional Zero-Dependency Read-Only Audit UI (2026-12-29)
+- **What changed:** User requested a visual UI to present the forensic investigation, customer safety analysis, and live fault-injection proof to the interviewer.
+- **Decision:** Add `dashboard/server.py` (Python stdlib `ThreadingHTTPServer`, bound strictly to `127.0.0.1:8765`) and `dashboard/index.html` (pure HTML/CSS/SVG/JS, zero external CDN or npm packages).
+- **Why:** Visually demonstrates every dollar of `$41,212.87`, the 3 innocent VIP false positives, the live `loadgen` proof, and the 143-word CFO note without adding any dependencies or mutating `data/ledger.db`.
+- **What we will do next:** Document launch command (`python dashboard/server.py`) and commit cleanly.
+- **What we will NOT do:** Never allow the UI to mutate `data/ledger.db`, execute `scripts/clawback.py`, or add third-party packages.

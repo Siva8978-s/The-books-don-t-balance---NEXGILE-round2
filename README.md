@@ -36,6 +36,9 @@ python -m unittest discover -s tests -v
 
 # Regenerate baseline dataset (only if rebuilding clean snapshot)
 python scripts/generate_data.py
+
+# Launch read-only visual Audit Dashboard (zero dependencies, localhost only)
+python dashboard/server.py
 ```
 
 ## Current Incident (October 2026 Close)

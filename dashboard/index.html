@@ -1,0 +1,1153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Books Don't Balance — Forensic Audit Dashboard</title>
+  <style>
+    :root {
+      --bg: #FAF8F7;
+      --surface: #FFFFFF;
+      --surface-muted: #F5F1EE;
+      --border: #EDE8E4;
+      --ink: #1F1D24;
+      --ink-muted: #5F5A67;
+      --coral: #E8633C;
+      --coral-soft: #FFF4F0;
+      --indigo: #4F56E5;
+      --violet: #7C5CFC;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --rose: #E11D48;
+      --rose-soft: #FFF1F2;
+      --shadow-card: 0 1px 3px rgba(31,29,36,0.04), 0 8px 24px -16px rgba(31,29,36,0.12);
+      --radius: 14px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #E8633C, #D04F29);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 8px 20px -8px rgba(232,99,60,0.55);
+    }
+    .brand-title { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 12px; color: var(--ink-muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+    }
+    .pill.safe {
+      background: var(--emerald-soft);
+      border-color: #A7F3D0;
+      color: #065F46;
+    }
+    .pill.warn {
+      background: var(--rose-soft);
+      border-color: #FECDD3;
+      color: #9F1239;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 999px; background: currentColor; }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      transition: transform 120ms ease, background 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+    }
+    .btn:hover { background: var(--surface-muted); border-color: #D8CFC8; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary {
+      background: var(--coral);
+      border-color: var(--coral);
+      color: #fff;
+      box-shadow: 0 8px 18px -10px rgba(232,99,60,0.7);
+    }
+    .btn-primary:hover { background: #D04F29; border-color: #D04F29; }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    /* Tabs */
+    .tabs-bar {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+    }
+    .tab-btn {
+      position: relative;
+      background: none;
+      border: 0;
+      padding: 12px 14px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 150ms ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn.active { color: var(--coral); }
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: 0;
+      height: 2.5px;
+      border-radius: 99px 99px 0 0;
+      background: var(--coral);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1360px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .tab-panel { display: none; animation: fadeUp 260ms ease both; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Notice Banner */
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: linear-gradient(90deg, #FFF4F0 0%, #FFFFFF 55%, #F5F3FF 100%);
+      border: 1px solid #FAD3C5;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+    .banner strong { color: #1F1D24; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(1, minmax(0, 1fr)); } }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow-card);
+    }
+    .kpi-card {
+      padding: 18px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 160ms ease, border-color 160ms ease;
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: #DFD6CF; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: 24px; font-weight: 700; letter-spacing: -0.025em; margin-top: 6px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+    .kpi-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    /* Layout Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .grid-even {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 960px) {
+      .grid-2, .grid-even { grid-template-columns: 1fr; }
+    }
+
+    .card-head {
+      padding: 18px 20px 12px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid #F4EFEA;
+    }
+    .card-title { font-size: 15.5px; font-weight: 700; margin: 0; letter-spacing: -0.01em; }
+    .card-desc { font-size: 12.5px; color: var(--ink-muted); margin: 2px 0 0; }
+    .card-body { padding: 18px 20px; }
+
+    /* Bar Chart Rows */
+    .bar-row {
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 140ms ease;
+      margin-bottom: 6px;
+    }
+    .bar-row:hover { background: var(--surface-muted); }
+    .bar-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 6px;
+      font-size: 13px;
+    }
+    .bar-label { font-weight: 600; color: var(--ink); }
+    .bar-amt { font-weight: 700; font-variant-numeric: tabular-nums; }
+    .bar-track {
+      height: 10px;
+      background: #F3EEEA;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 550ms cubic-bezier(0.22,1,0.36,1);
+    }
+
+    /* Donut */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      flex-wrap: wrap;
+    }
+    .legend { display: flex; flex-direction: column; gap: 8px; min-width: 190px; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 8px;
+    }
+    .legend-item:hover { background: var(--surface-muted); }
+    .legend-left { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .swatch { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th {
+      text-align: left;
+      padding: 11px 14px;
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--ink-muted);
+      background: #FAF8F6;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid #F4EFEA;
+      vertical-align: middle;
+    }
+    tbody tr { transition: background 120ms ease; }
+    tbody tr:hover { background: #FAF7F5; }
+    tbody tr.clickable { cursor: pointer; }
+    tfoot td { font-weight: 700; background: #FAF8F6; border-top: 2px solid var(--border); }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-size: 12px; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-dup { background: #FFF1F2; color: #BE123C; }
+    .badge-crash { background: #EEF2FF; color: #3730A3; }
+    .badge-fx { background: #F5F3FF; color: #5B21B6; }
+    .badge-time { background: #ECFDF5; color: #047857; }
+    .badge-neutral { background: #F3EFEA; color: #4B4752; }
+
+    /* Filters */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .chip-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .chip:hover { border-color: #D0C5BD; color: var(--ink); }
+    .chip.active { background: var(--ink); border-color: var(--ink); color: #fff; }
+    .search-input {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid #DFD7D1;
+      font-size: 13px;
+      min-width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(232,99,60,0.14); }
+
+    /* Alert Compare Cards */
+    .compare-danger {
+      border: 1px solid #FECDD3;
+      background: linear-gradient(180deg, #FFF1F2 0%, #FFFFFF 45%);
+    }
+    .compare-safe {
+      border: 1px solid #A7F3D0;
+      background: linear-gradient(180deg, #ECFDF5 0%, #FFFFFF 45%);
+    }
+
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    @media (max-width: 960px) { .tier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .tier-grid { grid-template-columns: 1fr; } }
+    .tier-card { padding: 16px; }
+    .tier-count { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .tier-action { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 8px; }
+
+    /* Loadgen Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 820px) { .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .field label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+    .field input[type="range"] { width: 100%; accent-color: var(--coral); }
+    .field input[type="number"] {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #DFD7D1;
+      border-radius: 9px;
+      font-size: 13px;
+    }
+    pre.json-box {
+      margin: 0;
+      padding: 14px;
+      border-radius: 12px;
+      background: #1F1D24;
+      color: #F4EFEA;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      overflow-x: auto;
+      line-height: 1.55;
+    }
+
+    /* Drawer Modal */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(24,22,25,0.45);
+      backdrop-filter: blur(2px);
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.open { display: flex; }
+    .drawer {
+      width: 100%;
+      max-width: 480px;
+      background: #fff;
+      height: 100%;
+      padding: 22px;
+      overflow-y: auto;
+      box-shadow: -16px 0 40px -12px rgba(24,22,25,0.28);
+      animation: slideIn 220ms cubic-bezier(0.22,1,0.36,1) both;
+    }
+    @keyframes slideIn {
+      from { transform: translateX(36px); opacity: 0.7; }
+      to { transform: translateX(0); opacity: 1; }
+    }
+
+    /* CFO Note */
+    .cfo-box {
+      background: #FAF8F6;
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--coral);
+      border-radius: 12px;
+      padding: 20px 22px;
+      font-size: 15px;
+      line-height: 1.75;
+      color: var(--ink);
+      white-space: pre-wrap;
+    }
+
+    .commit-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 0;
+      border-bottom: 1px solid #F4EFEA;
+      font-size: 13px;
+    }
+    .commit-hash {
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-muted);
+      padding: 2px 8px;
+      border-radius: 6px;
+      color: var(--indigo);
+      font-weight: 600;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">The Books Don't Balance <span style="color:var(--coral)">· Audit UI</span></div>
+          <div class="brand-sub">Nexgile Round 2 · Forensic Financial Reconciliation & Reliability Console</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span class="pill safe"><span class="dot"></span> Read-Only SQLite (?mode=ro)</span>
+        <span class="pill" id="balance-pill">Loading...</span>
+        <button class="btn" id="refresh-btn">Refresh Live Data</button>
+      </div>
+    </div>
+
+    <nav class="tabs-bar" aria-label="Dashboard sections">
+      <button class="tab-btn active" data-tab="overview">Overview &amp; Gap</button>
+      <button class="tab-btn" data-tab="evidence">Evidence Explorer (<span id="evidence-count-tab">—</span>)</button>
+      <button class="tab-btn" data-tab="customers">Customers &amp; Clawback</button>
+      <button class="tab-btn" data-tab="loadtest">Live Fault Test</button>
+      <button class="tab-btn" data-tab="cfo">CFO Note &amp; Commits</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <div class="banner">
+      <div><strong>Transparency Notice:</strong> Live data is computed directly from <span class="mono">scripts/reconcile.py</span> against the self-built synthetic baseline (<span class="mono">data/ledger.db</span>, untouched). Zero external dependencies.</div>
+      <span class="mono" style="color:var(--ink-muted)" id="cutoff-label">Cut-off: 2026-10-31</span>
+    </div>
+
+    <!-- TAB 1: OVERVIEW -->
+    <section class="tab-panel active" id="tab-overview">
+      <div class="kpi-grid" id="kpi-grid"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Discrepancy Breakdown by Root Cause</h2>
+              <p class="card-desc">Click any bar to inspect the exact underlying transactions.</p>
+            </div>
+            <span class="badge badge-neutral" id="gap-total-badge">$41,212.87</span>
+          </div>
+          <div class="card-body" id="bar-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Real Loss vs Non-Loss Mix</h2>
+              <p class="card-desc">Hover slices to inspect exact share of the gap.</p>
+            </div>
+          </div>
+          <div class="card-body donut-wrap" id="donut-area"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Auditable Reconciliation Table (All 6 Causes)</h2>
+            <p class="card-desc">Matches <span class="mono">REPORT.md</span> Section 1 and <span class="mono">python scripts/reconcile.py</span> down to the penny.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cause</th>
+                <th>Category</th>
+                <th class="num">Txns</th>
+                <th class="num">Customers</th>
+                <th class="num">Share</th>
+                <th class="num">Amount (USD)</th>
+              </tr>
+            </thead>
+            <tbody id="summary-tbody"></tbody>
+            <tfoot id="summary-tfoot"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: EVIDENCE EXPLORER -->
+    <section class="tab-panel" id="tab-evidence">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Transaction Evidence Explorer</h2>
+            <p class="card-desc">Exact records behind the $41,212.87 gap. Click any row for full forensic JSON.</p>
+          </div>
+          <button class="btn" id="export-csv-btn">Export Filtered CSV</button>
+        </div>
+        <div class="card-body">
+          <div class="filter-bar">
+            <div class="chip-group" id="cause-chips"></div>
+            <input type="search" class="search-input" id="evidence-search" placeholder="Search refund_id, provider_ref, order_id..." />
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Cause</th>
+                  <th>Refund ID</th>
+                  <th>Provider Ref</th>
+                  <th>Order ID</th>
+                  <th>Customer ID</th>
+                  <th class="num">Impact (USD)</th>
+                </tr>
+              </thead>
+              <tbody id="evidence-tbody"></tbody>
+            </table>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;font-size:12.5px;color:var(--ink-muted)">
+            <span id="evidence-status">Showing 0 rows</span>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="prev-page">Previous</button>
+              <button class="btn" id="next-page">Next</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: CUSTOMERS & CLAWBACK -->
+    <section class="tab-panel" id="tab-customers">
+      <div class="grid-even">
+        <div class="card compare-danger">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" style="color:#9F1239">DO NOT RUN: Finance's scripts/clawback.py</h2>
+              <p class="card-desc">Naive customer-only grouping &amp; largest-amount debit.</p>
+            </div>
+            <span class="badge badge-dup">Unsafe</span>
+          </div>
+          <div class="card-body">
+            <div style="font-size:28px;font-weight:700;color:#BE123C" id="naive-summary">—</div>
+            <ul style="font-size:13px;color:var(--ink-muted);padding-left:18px;margin:12px 0 0;line-height:1.7">
+              <li>Wrongly flags <strong>3 innocent VIP customers</strong> with 2 separate legitimate orders.</li>
+              <li>On the <strong>9 mismatched partial+full cases</strong>, charges the <em>largest</em> intended refund instead of the extra smaller partial.</li>
+              <li>No consent check, no dry-run default, float arithmetic, no audit trail.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card compare-safe">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title" style="color:#065F46">Verified Safe Customer Recovery Plan</h2>
+              <p class="card-desc">Confirmed duplicate payouts matched by refund_id &amp; order_id.</p>
+            </div>
+            <span class="badge badge-time">Recommended</span>
+          </div>
+          <div class="card-body">
+            <div style="font-size:28px;font-weight:700;color:#047857" id="safe-summary">—</div>
+            <ul style="font-size:13px;color:var(--ink-muted);padding-left:18px;margin:12px 0 0;line-height:1.7">
+              <li><strong>$16,330.75</strong> of the gap is <strong>NOT</strong> double-refunds (14 crashed single-paid, 212 EUR FX ledger bug, 6 UTC timing cut-off).</li>
+              <li><strong>Zero silent auto-debits</strong> — protect trust, avoid chargebacks, verify intent on mismatched cases.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <div class="tier-grid" id="tier-grid"></div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">3 Innocent VIP False Positives Caught</h2>
+            <p class="card-desc">Separate legitimate orders settled 1:1 with the ledger — Finance's script would have wrongly charged them.</p>
+          </div>
+          <span class="badge badge-dup">Blocked</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer ID</th>
+                <th>Full Name</th>
+                <th>Legitimate Orders</th>
+                <th class="num">Total Refunded</th>
+                <th>Recommended Action</th>
+              </tr>
+            </thead>
+            <tbody id="vip-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: LIVE FAULT TEST -->
+    <section class="tab-panel" id="tab-loadtest">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Run Live Fault-Injection Load Test</h2>
+              <p class="card-desc">Executes <span class="mono">loadgen.run_scenario()</span> in an isolated temp DB (never touches <span class="mono">data/ledger.db</span>).</p>
+            </div>
+            <button class="btn btn-primary" id="run-loadtest-btn">Run Isolated Load Test</button>
+          </div>
+          <div class="card-body">
+            <div class="controls-grid">
+              <div class="field">
+                <label>Orders <span id="lbl-orders">60</span></label>
+                <input type="range" id="inp-orders" min="20" max="150" step="10" value="60" />
+              </div>
+              <div class="field">
+                <label>Parallel Workers <span id="lbl-workers">4</span></label>
+                <input type="range" id="inp-workers" min="1" max="8" value="4" />
+              </div>
+              <div class="field">
+                <label>Timeout Rate <span id="lbl-timeout">20%</span></label>
+                <input type="range" id="inp-timeout" min="0" max="100" step="5" value="20" />
+              </div>
+              <div class="field">
+                <label>Slow Response <span id="lbl-slow">20%</span></label>
+                <input type="range" id="inp-slow" min="0" max="100" step="5" value="20" />
+              </div>
+              <div class="field">
+                <label>Crash After Pay <span id="lbl-crash">10%</span></label>
+                <input type="range" id="inp-crash" min="0" max="50" step="5" value="10" />
+              </div>
+              <div class="field">
+                <label>Mobile Dup Tap <span id="lbl-dup">15%</span></label>
+                <input type="range" id="inp-dup" min="0" max="50" step="5" value="15" />
+              </div>
+            </div>
+            <label style="display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;cursor:pointer">
+              <input type="checkbox" id="inp-recovery" checked style="accent-color:var(--coral);width:16px;height:16px" />
+              Run post-crash in-flight reconciler (<span class="mono">reconcile_in_flight()</span>)
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Live Test Result</h2>
+              <p class="card-desc">Compare against baseline before fixes: 39 duplicates &amp; $3,453.70 gap.</p>
+            </div>
+          </div>
+          <div class="card-body" id="loadtest-summary">
+            <p style="font-size:13px;color:var(--ink-muted);margin:0">Click <strong>Run Isolated Load Test</strong> to inject faults and prove zero duplicate payouts live.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2 class="card-title">Raw Load Generator Output (JSON)</h2>
+        </div>
+        <div class="card-body">
+          <pre class="json-box" id="loadtest-json">// Click "Run Isolated Load Test" above to execute...</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CFO NOTE & COMMITS -->
+    <section class="tab-panel" id="tab-cfo">
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Note to the CFO (Plain English)</h2>
+              <p class="card-desc">Loaded directly from <span class="mono">REPORT.md</span> Section 4.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              <span class="badge badge-time" id="cfo-wc">— words</span>
+              <button class="btn" id="copy-cfo-btn">Copy Note</button>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="cfo-box" id="cfo-note">Loading...</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title">Incremental Git History</h2>
+              <p class="card-desc">Unsquashed history proving <span class="mono">UNDERSTANDING.md</span> preceded code fixes.</p>
+            </div>
+          </div>
+          <div class="card-body" id="commits-list">Loading...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Evidence Detail Drawer -->
+  <div class="drawer-backdrop" id="drawer-backdrop">
+    <div class="drawer">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h3 style="margin:0;font-size:17px">Forensic Transaction Record</h3>
+        <button class="btn" id="drawer-close">Close</button>
+      </div>
+      <div id="drawer-meta" style="margin-bottom:14px;font-size:13px;color:var(--ink-muted)"></div>
+      <pre class="json-box" id="drawer-json"></pre>
+    </div>
+  </div>
+
+  <script>
+    const fmtUSD = (val) => '$' + Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const badgeClass = (cat) => ({
+      'True Duplicate': 'badge-dup',
+      'Missing Ledger': 'badge-crash',
+      'FX Drift': 'badge-fx',
+      'Timing Only': 'badge-time',
+    }[cat] || 'badge-neutral');
+
+    let DATA = null;
+    let activeCause = 'ALL';
+    let currentPage = 0;
+    const PAGE_SIZE = 20;
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+    function switchTab(id) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
+    }
+
+    async function loadAll(force = false) {
+      const btn = document.getElementById('refresh-btn');
+      btn.disabled = true;
+      btn.textContent = 'Refreshing...';
+      try {
+        const [rec, docs] = await Promise.all([
+          fetch('/api/reconcile' + (force ? '?refresh=1' : '')).then(r => r.json()),
+          fetch('/api/docs').then(r => r.json()),
+        ]);
+        DATA = rec;
+        renderOverview(rec);
+        renderChips(rec);
+        renderEvidence();
+        renderCustomers(rec);
+        renderDocs(docs);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Refresh Live Data';
+      }
+    }
+
+    function renderOverview(d) {
+      document.getElementById('cutoff-label').textContent = 'Cut-off: ' + d.cutoff_date;
+      document.getElementById('evidence-count-tab').textContent = d.evidence.length;
+      document.getElementById('gap-total-badge').textContent = fmtUSD(d.total_gap_usd);
+      const pill = document.getElementById('balance-pill');
+      pill.textContent = d.balanced_exactly ? '100% Balanced · $0.00 Unexplained' : 'Variance Detected';
+      pill.className = 'pill ' + (d.balanced_exactly ? 'safe' : 'warn');
+
+      const kpis = [
+        { label: 'Provider Oct USD', val: fmtUSD(d.provider_oct_usd), sub: d.provider_settlement_rows.toLocaleString() + ' settled rows', bg: '#1F1D24', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3z' },
+        { label: 'Ledger Oct USD', val: fmtUSD(d.ledger_oct_usd), sub: d.matched_provider_rows.toLocaleString() + ' matched rows', bg: '#4F56E5', icon: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20' },
+        { label: 'Total October Gap', val: fmtUSD(d.total_gap_usd), sub: '6 proven root causes', bg: '#E8633C', icon: 'M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' },
+        { label: 'Truly Paid Twice', val: d.tiers.total_true_dup_customers + ' custs', sub: fmtUSD(d.tiers.total_true_dup_usd) + ' real excess', bg: '#E11D48', icon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75' },
+        { label: 'Unexplained Remainder', val: fmtUSD(d.unexplained_usd), sub: 'Every penny audited', bg: '#059669', icon: 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z' },
+      ];
+      document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
+        <div class="card kpi-card">
+          <div>
+            <div class="kpi-label">${k.label}</div>
+            <div class="kpi-value">${k.val}</div>
+            <div class="kpi-sub">${k.sub}</div>
+          </div>
+          <div class="kpi-icon" style="background:${k.bg}">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${k.icon}"/></svg>
+          </div>
+        </div>
+      `).join('');
+
+      const nonZero = d.causes.filter(c => c.cents > 0);
+      const maxCents = Math.max(...nonZero.map(c => c.cents), 1);
+
+      document.getElementById('bar-chart').innerHTML = nonZero.map(c => `
+        <div class="bar-row" onclick="jumpToCause('${c.key}')">
+          <div class="bar-meta">
+            <span class="bar-label">${c.title} <span style="font-weight:400;color:var(--ink-muted)">(${c.tx_count} txns)</span></span>
+            <span class="bar-amt">${fmtUSD(c.usd)}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(c.cents / maxCents * 100).toFixed(1)}%;background:${c.color}"></div>
+          </div>
+        </div>
+      `).join('');
+
+      // SVG Donut
+      const total = d.total_gap_cents || 1;
+      const r = 68, circ = 2 * Math.PI * r;
+      let offset = 0;
+      const segs = nonZero.map(c => {
+        const len = (c.cents / total) * circ;
+        const svg = `<circle r="${r}" cx="90" cy="90" fill="transparent" stroke="${c.color}" stroke-width="24" stroke-dasharray="${len} ${circ - len}" stroke-dashoffset="${-offset}" style="cursor:pointer;transition:opacity 150ms" onmouseenter="setDonutCenter('${c.title}','${fmtUSD(c.usd)}','${(c.cents/total*100).toFixed(1)}%')" onmouseleave="resetDonutCenter()" onclick="jumpToCause('${c.key}')" />`;
+        offset += len;
+        return svg;
+      }).join('');
+      document.getElementById('donut-area').innerHTML = `
+        <div style="position:relative;width:180px;height:180px">
+          <svg width="180" height="180" viewBox="0 0 180 180" style="transform:rotate(-90deg)">${segs}</svg>
+          <div id="donut-center" style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;pointer-events:none;padding:24px">
+            <div style="font-size:11px;color:var(--ink-muted);font-weight:600;text-transform:uppercase">Total Gap</div>
+            <div style="font-size:17px;font-weight:700">${fmtUSD(d.total_gap_usd)}</div>
+            <div style="font-size:11px;color:var(--ink-muted)">100% explained</div>
+          </div>
+        </div>
+        <div class="legend">
+          ${nonZero.map(c => `
+            <div class="legend-item" onclick="jumpToCause('${c.key}')">
+              <span class="legend-left"><span class="swatch" style="background:${c.color}"></span>${c.category === 'True Duplicate' ? c.title.split(' ')[0] + ' dup' : c.category}</span>
+              <span class="mono" style="font-weight:600">${(c.cents/total*100).toFixed(1)}%</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+
+      document.getElementById('summary-tbody').innerHTML = d.causes.map(c => `
+        <tr class="${c.tx_count > 0 ? 'clickable' : ''}" ${c.tx_count > 0 ? `onclick="jumpToCause('${c.key}')"` : ''}>
+          <td><span style="font-weight:600">${c.title}</span><div style="font-size:12px;color:var(--ink-muted)">${c.subtitle}</div></td>
+          <td><span class="badge ${badgeClass(c.category)}">${c.category}</span></td>
+          <td class="num">${c.tx_count}</td>
+          <td class="num">${c.customer_count}</td>
+          <td class="num">${(c.cents / total * 100).toFixed(1)}%</td>
+          <td class="num" style="font-weight:700">${fmtUSD(c.usd)}</td>
+        </tr>
+      `).join('');
+      const totTx = d.causes.reduce((a, c) => a + c.tx_count, 0);
+      document.getElementById('summary-tfoot').innerHTML = `
+        <tr>
+          <td>Total Reconciled Discrepancy</td>
+          <td><span class="badge badge-time">Balanced</span></td>
+          <td class="num">${totTx}</td>
+          <td class="num">${totTx}</td>
+          <td class="num">100.0%</td>
+          <td class="num">${fmtUSD(d.total_gap_usd)}</td>
+        </tr>
+      `;
+    }
+
+    function setDonutCenter(title, amt, pct) {
+      document.getElementById('donut-center').innerHTML = `
+        <div style="font-size:11px;color:var(--ink-muted);font-weight:600;line-height:1.2">${title.split(' ').slice(0,2).join(' ')}</div>
+        <div style="font-size:17px;font-weight:700">${amt}</div>
+        <div style="font-size:11px;color:var(--coral);font-weight:700">${pct}</div>
+      `;
+    }
+    function resetDonutCenter() {
+      if (!DATA) return;
+      document.getElementById('donut-center').innerHTML = `
+        <div style="font-size:11px;color:var(--ink-muted);font-weight:600;text-transform:uppercase">Total Gap</div>
+        <div style="font-size:17px;font-weight:700">${fmtUSD(DATA.total_gap_usd)}</div>
+        <div style="font-size:11px;color:var(--ink-muted)">100% explained</div>
+      `;
+    }
+
+    function jumpToCause(key) {
+      activeCause = key;
+      currentPage = 0;
+      renderChips(DATA);
+      renderEvidence();
+      switchTab('evidence');
+    }
+
+    function renderChips(d) {
+      const counts = d.causes.filter(c => c.tx_count > 0);
+      document.getElementById('cause-chips').innerHTML = `
+        <button class="chip ${activeCause === 'ALL' ? 'active' : ''}" onclick="setCause('ALL')">All (${d.evidence.length})</button>
+        ${counts.map(c => `<button class="chip ${activeCause === c.key ? 'active' : ''}" onclick="setCause('${c.key}')">${c.title.split(' ').slice(0,2).join(' ')} (${c.tx_count})</button>`).join('')}
+      `;
+    }
+    function setCause(key) {
+      activeCause = key;
+      currentPage = 0;
+      renderChips(DATA);
+      renderEvidence();
+    }
+
+    function getFilteredEvidence() {
+      if (!DATA) return [];
+      const q = document.getElementById('evidence-search').value.trim().toLowerCase();
+      return DATA.evidence.filter(row => {
+        if (activeCause !== 'ALL' && row.cause_key !== activeCause) return false;
+        if (!q) return true;
+        return [row.refund_id, row.provider_ref, row.order_id, row.customer_id, row.cause_title]
+          .some(v => String(v || '').toLowerCase().includes(q));
+      });
+    }
+
+    function renderEvidence() {
+      const rows = getFilteredEvidence();
+      const start = currentPage * PAGE_SIZE;
+      const slice = rows.slice(start, start + PAGE_SIZE);
+      document.getElementById('evidence-tbody').innerHTML = slice.map((r, idx) => `
+        <tr class="clickable" onclick="openDrawer(${start + idx})">
+          <td><span class="badge ${badgeClass(r.category)}">${r.cause_title}</span></td>
+          <td class="mono">${r.refund_id || '—'}</td>
+          <td class="mono">${r.provider_ref || '—'}</td>
+          <td class="mono">${r.order_id || '—'}</td>
+          <td class="mono">${r.customer_id || '—'}</td>
+          <td class="num" style="font-weight:700">${fmtUSD(r.impact_usd)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--ink-muted);padding:28px">No matching records.</td></tr>';
+      document.getElementById('evidence-status').textContent = rows.length
+        ? `Showing ${start + 1}–${Math.min(start + PAGE_SIZE, rows.length)} of ${rows.length} discrepancy rows`
+        : '0 rows';
+      document.getElementById('prev-page').disabled = currentPage === 0;
+      document.getElementById('next-page').disabled = start + PAGE_SIZE >= rows.length;
+    }
+
+    function openDrawer(idx) {
+      const r = getFilteredEvidence()[idx];
+      if (!r) return;
+      document.getElementById('drawer-meta').innerHTML = `<span class="badge ${badgeClass(r.category)}">${r.cause_title}</span> · Impact: <strong>${fmtUSD(r.impact_usd)}</strong>`;
+      document.getElementById('drawer-json').textContent = JSON.stringify(r.details, null, 2);
+      document.getElementById('drawer-backdrop').classList.add('open');
+    }
+    document.getElementById('drawer-close').onclick = () => document.getElementById('drawer-backdrop').classList.remove('open');
+    document.getElementById('drawer-backdrop').onclick = (e) => {
+      if (e.target.id === 'drawer-backdrop') e.target.classList.remove('open');
+    };
+    document.getElementById('evidence-search').oninput = () => { currentPage = 0; renderEvidence(); };
+    document.getElementById('prev-page').onclick = () => { if (currentPage > 0) { currentPage--; renderEvidence(); } };
+    document.getElementById('next-page').onclick = () => { currentPage++; renderEvidence(); };
+
+    document.getElementById('export-csv-btn').onclick = () => {
+      const rows = getFilteredEvidence();
+      const head = ['cause', 'category', 'refund_id', 'provider_ref', 'order_id', 'customer_id', 'impact_usd'];
+      const csv = [head.join(',')].concat(rows.map(r => head.map(k => `"${String(r[k === 'cause' ? 'cause_title' : k] || '').replace(/"/g, '""')}"`).join(','))).join('\n');
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+      a.download = `reconciliation_evidence_${activeCause}.csv`;
+      a.click();
+    };
+
+    function renderCustomers(d) {
+      const t = d.tiers;
+      const ca = d.clawback_audit;
+      document.getElementById('naive-summary').textContent = `${ca.naive_flagged_count} flagged · ${fmtUSD(ca.naive_total_usd)}`;
+      document.getElementById('safe-summary').textContent = `${t.total_true_dup_customers} true duplicates · ${fmtUSD(t.total_true_dup_usd)}`;
+
+      const tiers = [
+        { count: t.identical_ge_500.count, usd: t.identical_ge_500.usd, title: 'Identical ≥ $500', action: 'Personal Outreach', color: '#E8633C', desc: 'Request voluntary reversal with full transaction statement.' },
+        { count: t.identical_lt_500.count, usd: t.identical_lt_500.usd, title: 'Identical < $500', action: 'Consent Email', color: '#4F56E5', desc: 'Proactive email confirmation before any recovery debit.' },
+        { count: t.mismatched.count, usd: t.mismatched.usd, title: 'Mismatched Partial+Full', action: 'Manual Support Review', color: '#D97706', desc: 'Verify intended refund first; never debit the larger one.' },
+        { count: t.mobile_dup.count, usd: t.mobile_dup.usd, title: 'Mobile Double-Tap', action: 'Write Off (Goodwill)', color: '#059669', desc: 'Recovery cost & churn risk exceed $90–$160/customer.' },
+      ];
+      document.getElementById('tier-grid').innerHTML = tiers.map(x => `
+        <div class="card tier-card" style="border-top:3px solid ${x.color}">
+          <div style="font-size:12.5px;font-weight:600;color:var(--ink-muted)">${x.title}</div>
+          <div class="tier-count">${x.count} <span style="font-size:14px;font-weight:600;color:var(--ink-muted)">custs</span></div>
+          <div style="font-size:15px;font-weight:700;margin-top:2px">${fmtUSD(x.usd)}</div>
+          <div class="tier-action" style="color:${x.color}">${x.action}</div>
+          <div style="font-size:12px;color:var(--ink-muted);margin-top:4px">${x.desc}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('vip-tbody').innerHTML = ca.legitimate_multi_order_false_positives.map(fp => `
+        <tr>
+          <td class="mono">${fp.customer_id}</td>
+          <td style="font-weight:600">${fp.full_name}</td>
+          <td class="mono">${fp.order_ids.join(', ')}</td>
+          <td class="num">${fmtUSD(fp.total_usd)}</td>
+          <td><span class="badge badge-time">Leave Alone — Innocent</span></td>
+        </tr>
+      `).join('');
+    }
+
+    function renderDocs(docs) {
+      document.getElementById('cfo-note').textContent = docs.cfo_note;
+      document.getElementById('cfo-wc').textContent = `${docs.cfo_word_count} words (≤ 150)`;
+      document.getElementById('commits-list').innerHTML = docs.commits.map(c => `
+        <div class="commit-row">
+          <span class="commit-hash">${c.hash}</span>
+          <span style="flex:1">${c.message}</span>
+          <span class="mono" style="color:var(--ink-muted)">${c.date}</span>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('copy-cfo-btn').onclick = async () => {
+      const text = document.getElementById('cfo-note').textContent;
+      await navigator.clipboard.writeText(text);
+      const b = document.getElementById('copy-cfo-btn');
+      b.textContent = 'Copied!';
+      setTimeout(() => (b.textContent = 'Copy Note'), 1800);
+    };
+
+    // Loadtest sliders
+    [['orders', ''], ['workers', ''], ['timeout', '%'], ['slow', '%'], ['crash', '%'], ['dup', '%']].forEach(([id, suffix]) => {
+      document.getElementById('inp-' + id).oninput = (e) => {
+        document.getElementById('lbl-' + id).textContent = e.target.value + suffix;
+      };
+    });
+
+    document.getElementById('run-loadtest-btn').onclick = async () => {
+      const btn = document.getElementById('run-loadtest-btn');
+      btn.disabled = true;
+      btn.textContent = 'Running fault injection...';
+      try {
+        const res = await fetch('/api/loadtest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orders: Number(document.getElementById('inp-orders').value),
+            workers: Number(document.getElementById('inp-workers').value),
+            timeout_rate: Number(document.getElementById('inp-timeout').value) / 100,
+            slow_rate: Number(document.getElementById('inp-slow').value) / 100,
+            crash_rate: Number(document.getElementById('inp-crash').value) / 100,
+            duplicate_rate: Number(document.getElementById('inp-dup').value) / 100,
+            run_recovery: document.getElementById('inp-recovery').checked,
+            seed: 7,
+          }),
+        }).then(r => r.json());
+
+        document.getElementById('loadtest-json').textContent = JSON.stringify(res, null, 2);
+        const ok = res.duplicate_provider_payouts === 0 && res.gap_usd === '0.00';
+        document.getElementById('loadtest-summary').innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px">
+            <span class="badge ${ok ? 'badge-time' : 'badge-dup'}">${ok ? 'PASS — Zero Duplicates & $0.00 Gap' : 'Recovery Off / Unreconciled State'}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+            <div><div class="kpi-label">Payouts</div><div style="font-size:20px;font-weight:700">${res.provider_payout_count} / ${res.orders}</div></div>
+            <div><div class="kpi-label">Duplicates</div><div style="font-size:20px;font-weight:700;color:${res.duplicate_provider_payouts === 0 ? 'var(--emerald)' : 'var(--rose)'}">${res.duplicate_provider_payouts}</div></div>
+            <div><div class="kpi-label">Gap USD</div><div style="font-size:20px;font-weight:700;color:${res.gap_usd === '0.00' ? 'var(--emerald)' : 'var(--rose)'}">${fmtUSD(res.gap_usd)}</div></div>
+            <div><div class="kpi-label">Provider USD</div><div class="mono" style="font-weight:700;margin-top:4px">${fmtUSD(res.provider_usd)}</div></div>
+            <div><div class="kpi-label">Ledger USD</div><div class="mono" style="font-weight:700;margin-top:4px">${fmtUSD(res.ledger_usd)}</div></div>
+            <div><div class="kpi-label">Recovered</div><div style="font-size:15px;font-weight:700;margin-top:4px">${res.recovery ? res.recovery.recovered + ' / ' + res.recovery.checked : 'Disabled'}</div></div>
+          </div>
+        `;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Isolated Load Test';
+      }
+    };
+
+    document.getElementById('refresh-btn').onclick = () => loadAll(true);
+    loadAll(false);
+  </script>
+</body>
+</html>
