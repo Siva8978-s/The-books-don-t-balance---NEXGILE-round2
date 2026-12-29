@@ -32,6 +32,7 @@ def run_scenario(
     duplicate_request_rate: float = 0.0,
     eur_rate: float = 0.2,
     seed: int = 7,
+    run_recovery: bool = True,
 ) -> dict:
     with tempfile.TemporaryDirectory(prefix="fiq_loadgen_") as tmp:
         tmp_path = Path(tmp)
@@ -155,7 +156,18 @@ def run_scenario(
             for f in futs:
                 f.result()
 
-        # Optional recovery hook if worker module implements it (later stage)
+        # Run recovery reconciler after simulated worker crashes (mirrors restart recovery)
+        recovery_stats = None
+        if run_recovery:
+            reconciler = RefundWorker(
+                worker_id="reconciler",
+                provider=provider,
+                db_path=ledger_db,
+            )
+            recovery_stats = reconciler.reconcile_in_flight()
+            # Process any requeued items safely
+            reconciler.run_until_empty()
+
         payouts = provider.list_payouts()
         conn = connect_ledger(ledger_db)
         try:
@@ -185,6 +197,7 @@ def run_scenario(
                 s: sum(1 for r in queue_rows if r["status"] == s)
                 for s in sorted({r["status"] for r in queue_rows})
             },
+            "recovery": recovery_stats,
             "errors": errors,
         }
 
@@ -198,6 +211,7 @@ def main() -> None:
     parser.add_argument("--crash-rate", type=float, default=0.0)
     parser.add_argument("--duplicate-rate", type=float, default=0.0)
     parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--no-recovery", action="store_true")
     args = parser.parse_args()
 
     result = run_scenario(
@@ -208,6 +222,7 @@ def main() -> None:
         crash_rate=args.crash_rate,
         duplicate_request_rate=args.duplicate_rate,
         seed=args.seed,
+        run_recovery=not args.no_recovery,
     )
     print(json.dumps(result, indent=2))
 
