@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.venv/
+*.tmp
+*.bak
+data/test_*.db
+data/loadtest_*.db
+data/provider_test_*.db
+loadgen_out/
