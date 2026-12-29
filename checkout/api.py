@@ -1,9 +1,10 @@
 """Checkout API accepting refund requests from web and mobile apps.
 
-Baseline defects:
-- Ignores client idempotency_key on mobile/web double-taps, inserting a brand-new
-  refund_id into refund_queue for the same order.
-- Does not reject duplicate refund requests exceeding the original order amount.
+Fixes applied:
+- Enforces idempotency_key deduplication inside a BEGIN IMMEDIATE transaction
+  so mobile/web double-taps return the existing refund instead of queueing a second.
+- Rejects refund requests that would exceed the order's remaining refundable amount
+  across all non-FAILED refund records for that order.
 """
 from __future__ import annotations
 
@@ -33,6 +34,7 @@ def submit_refund_request(
 
     conn = connect_ledger(db_path)
     try:
+        conn.execute("BEGIN IMMEDIATE")
         order = conn.execute(
             "SELECT order_id, customer_id, original_amount_cents, currency FROM orders WHERE order_id = ?",
             (order_id,),
@@ -42,8 +44,40 @@ def submit_refund_request(
         if order["customer_id"] != customer_id:
             raise PermissionError("Customer does not own this order")
 
-        # BUG: idempotency_key is stored for reference only and NOT enforced!
-        # Duplicate taps from mobile/web create separate refund_queue rows.
+        # 1. Enforce idempotency key deduplication atomically
+        if idempotency_key:
+            existing = conn.execute(
+                "SELECT * FROM refund_queue WHERE idempotency_key = ?",
+                (idempotency_key,),
+            ).fetchone()
+            if existing:
+                conn.rollback()
+                return {
+                    "refund_id": existing["refund_id"],
+                    "order_id": existing["order_id"],
+                    "customer_id": existing["customer_id"],
+                    "amount_cents": existing["requested_amount_cents"],
+                    "currency": existing["currency"],
+                    "channel": existing["channel"],
+                    "status": existing["status"],
+                    "idempotency_key": existing["idempotency_key"],
+                    "deduplicated": True,
+                }
+
+        # 2. Prevent over-refunding the same order across retries/channels
+        committed_cents = conn.execute(
+            """
+            SELECT COALESCE(SUM(requested_amount_cents), 0)
+            FROM refund_queue
+            WHERE order_id = ? AND status != 'FAILED'
+            """,
+            (order_id,),
+        ).fetchone()[0]
+        if int(committed_cents) + amount_cents > int(order["original_amount_cents"]):
+            raise ValueError(
+                f"Refund of {amount_cents} cents exceeds remaining refundable balance for {order_id}"
+            )
+
         conn.execute(
             """
             INSERT INTO refund_queue (
@@ -55,6 +89,9 @@ def submit_refund_request(
             (refund_id, order_id, customer_id, amount_cents, currency, channel, idempotency_key, now, now),
         )
         conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     finally:
         conn.close()
 
@@ -67,4 +104,5 @@ def submit_refund_request(
         "channel": channel,
         "status": "PENDING",
         "idempotency_key": idempotency_key,
+        "deduplicated": False,
     }
