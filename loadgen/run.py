@@ -10,7 +10,7 @@ import json
 import sys
 import tempfile
 from datetime import datetime, timezone
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -113,7 +113,9 @@ def run_scenario(
             else:
                 rate = fx_rates[today]
                 expected_usd_cents += int(
-                    ((Decimal(amount_cents) / Decimal(100)) * rate * Decimal(100)).quantize(Decimal("1"))
+                    ((Decimal(amount_cents) / Decimal(100)) * rate * Decimal(100)).quantize(
+                        Decimal("1"), rounding=ROUND_HALF_UP
+                    )
                 )
 
         crashed_refunds: set[str] = set()
