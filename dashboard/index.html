@@ -152,7 +152,12 @@
       border-color: #4F56E5; color: #fff;
       box-shadow: 0 8px 20px -10px rgba(79,86,229,0.7);
     }
-    .btn-tour:hover:not(:disabled) { filter: brightness(1.08); }
+    .btn-tour:hover:not(:disabled),
+    .btn-tour:focus:not(:disabled) {
+      background: linear-gradient(135deg, #5B63EE, #8A6BFF);
+      border-color: #4F56E5;
+      color: #fff;
+    }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* Sliding Pill Tab Bar */
@@ -242,30 +247,34 @@
     /* KPI Grid */
     .kpi-grid {
       display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
-      gap: 15px; margin-bottom: 20px;
+      gap: 13px; margin-bottom: 20px;
     }
-    @media (max-width: 1120px) { .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media (max-width: 680px) { .kpi-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 960px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 560px) { .kpi-grid { grid-template-columns: 1fr; } }
 
-    .kpi-card { padding: 18px; display: flex; justify-content: space-between; gap: 10px; }
+    .kpi-card { padding: 15px 16px; display: flex; justify-content: space-between; gap: 8px; }
     .kpi-card:hover { transform: translateY(-3px); border-color: rgba(232,99,60,0.35); }
-    .kpi-label { font-size: 11.5px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; }
-    .kpi-value { font-size: 24px; font-weight: 800; letter-spacing: -0.03em; margin-top: 6px; font-variant-numeric: tabular-nums; }
-    .kpi-sub { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+    .kpi-label { font-size: 11px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-size: clamp(18px, 1.75vw, 23px); font-weight: 800; letter-spacing: -0.03em; margin-top: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .kpi-sub { font-size: 11.5px; color: var(--ink-muted); margin-top: 4px; }
     .kpi-icon {
-      width: 42px; height: 42px; border-radius: 13px;
+      width: 38px; height: 38px; border-radius: 12px;
       display: grid; place-items: center; color: #fff; flex-shrink: 0;
       box-shadow: 0 8px 16px -8px rgba(0,0,0,0.3);
     }
 
     /* Interactive System Flow Strip */
     .flow-wrap {
-      display: grid; grid-template-columns: 1fr auto 1fr auto 1fr auto 1fr;
+      display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);
       align-items: center; gap: 10px;
     }
-    @media (max-width: 960px) {
+    @media (max-width: 900px) {
       .flow-wrap { grid-template-columns: 1fr; }
-      .flow-arrow { transform: rotate(90deg); justify-self: center; }
+      .flow-arrow { transform: rotate(90deg); justify-self: center; animation: flowPulseVert 1.8s ease-in-out infinite; }
+    }
+    @keyframes flowPulseVert {
+      0%, 100% { opacity: 0.45; transform: rotate(90deg) translateX(0); }
+      50% { opacity: 1; transform: rotate(90deg) translateX(3px); }
     }
     .flow-node {
       border: 1.5px solid var(--border); border-radius: 14px;
@@ -370,7 +379,7 @@
     .search-input {
       height: 36px; padding: 0 12px; border-radius: 10px;
       border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-      font-size: 13px; min-width: 260px; outline: none;
+      font-size: 13px; min-width: 280px; outline: none;
     }
     .search-input:focus { border-color: var(--coral); box-shadow: 0 0 0 3px rgba(232,99,60,0.16); }
 
@@ -388,6 +397,12 @@
 
     /* Loadgen Controls & Presets */
     .preset-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .btn.preset-active {
+      border-color: var(--coral);
+      background: var(--coral-soft);
+      color: var(--coral-dark);
+      box-shadow: 0 0 0 2px rgba(232,99,60,0.16);
+    }
     .controls-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
     @media (max-width: 820px) { .controls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
     .field label { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--ink-muted); margin-bottom: 6px; }
@@ -438,26 +453,32 @@
       padding: 2px 8px; border-radius: 6px; font-weight: 700; flex-shrink: 0;
     }
 
-    /* Guided Interviewer Tour Card */
+    /* Guided Interviewer Tour Card — fixed transform bug (never override translateX(-50%)!) */
     .tour-bar {
       position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
       z-index: 80; width: min(680px, calc(100% - 28px));
       background: #1F1D24; color: #fff;
-      border: 1px solid rgba(255,255,255,0.16);
+      border: 1px solid rgba(255,255,255,0.18);
       border-radius: 16px; padding: 16px 18px;
       box-shadow: 0 24px 60px -12px rgba(0,0,0,0.55);
       display: none;
-      animation: panelIn 260ms cubic-bezier(0.22,1,0.36,1) both;
     }
-    .tour-bar.open { display: block; }
+    .tour-bar.open {
+      display: block;
+      animation: tourIn 260ms cubic-bezier(0.22,1,0.36,1) both;
+    }
+    @keyframes tourIn {
+      from { opacity: 0; transform: translate(-50%, 14px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
     .tour-step-badge {
       font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
       color: #F69F83;
     }
 
-    /* Toast */
+    /* Toast — positioned below nav bar even on compact viewports */
     .toast-wrap {
-      position: fixed; top: 82px; right: 20px; z-index: 95;
+      position: fixed; top: 172px; right: 24px; z-index: 95;
       display: flex; flex-direction: column; gap: 8px; pointer-events: none;
     }
     .toast {
@@ -617,7 +638,7 @@
         <div class="card-body">
           <div class="filter-bar">
             <div class="chip-group" id="cause-chips"></div>
-            <input type="search" class="search-input" id="evidence-search" placeholder="Search refund_id, provider_ref, order_id... ( / )" />
+            <input type="search" class="search-input" id="evidence-search" placeholder="Search ID, ref, or order ( / )" />
           </div>
           <div class="table-wrap">
             <table>
@@ -723,11 +744,11 @@
             <button class="btn btn-primary" id="run-loadtest-btn">Run Live Test</button>
           </div>
           <div class="card-body">
-            <div class="preset-row">
-              <button class="btn" onclick="applyPreset(60,4,0,0,0,0,true)">Normal Day</button>
-              <button class="btn" onclick="applyPreset(60,4,50,20,0,10,true)">Timeout Storm (50%)</button>
-              <button class="btn" onclick="applyPreset(60,4,15,10,30,10,true)">Crash Storm (30%)</button>
-              <button class="btn" onclick="applyPreset(80,6,35,25,20,25,true)">Chaos Mode</button>
+            <div class="preset-row" id="preset-row">
+              <button class="btn" data-preset="normal" onclick="applyPreset(60,4,0,0,0,0,true,'normal')">Normal Day</button>
+              <button class="btn" data-preset="timeout" onclick="applyPreset(60,4,50,20,0,10,true,'timeout')">Timeout Storm (50%)</button>
+              <button class="btn" data-preset="crash" onclick="applyPreset(60,4,15,10,30,10,true,'crash')">Crash Storm (30%)</button>
+              <button class="btn" data-preset="chaos" onclick="applyPreset(80,6,35,25,20,25,true,'chaos')">Chaos Mode</button>
             </div>
             <div class="controls-grid">
               <div class="field"><label>Orders <span id="lbl-orders">60</span></label><input type="range" id="inp-orders" min="20" max="150" step="10" value="60" /></div>
@@ -951,6 +972,7 @@
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + id));
       requestAnimationFrame(updateIndicator);
+      if (window.scrollY > 140) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     // Count-up animation for KPI numbers
@@ -1094,7 +1116,7 @@
         { id: 'k1', label: 'Provider Oct USD', val: Number(d.provider_oct_usd), pre: '$', dec: 2, sub: d.provider_settlement_rows.toLocaleString() + ' settled rows', bg: '#1F1D24', icon: 'M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 0 0 3-3V8a3 3 0 0 0-3-3H6a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3z' },
         { id: 'k2', label: 'Ledger Oct USD', val: Number(d.ledger_oct_usd), pre: '$', dec: 2, sub: d.matched_provider_rows.toLocaleString() + ' matched rows', bg: '#4F56E5', icon: 'M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20' },
         { id: 'k3', label: 'Total October Gap', val: Number(d.total_gap_usd), pre: '$', dec: 2, sub: '6 proven root causes', bg: '#E8633C', icon: 'M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z' },
-        { id: 'k4', label: 'Truly Paid Twice', val: d.tiers.total_true_dup_customers, suf: ' custs', dec: 0, sub: fmtUSD(d.tiers.total_true_dup_usd) + ' real excess', bg: '#E11D48', icon: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 7a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' },
+        { id: 'k4', label: 'Truly Paid Twice', val: d.tiers.total_true_dup_customers, suf: ' custs', dec: 0, sub: fmtUSD(d.tiers.total_true_dup_usd) + ' real excess', bg: '#E11D48', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M12 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75' },
         { id: 'k5', label: 'Unexplained', val: Number(d.unexplained_usd), pre: '$', dec: 2, sub: 'Every penny audited', bg: '#059669', icon: 'M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z' },
       ];
       document.getElementById('kpi-grid').innerHTML = kpis.map(k => `
@@ -1293,15 +1315,19 @@
 
     // Loadtest Presets & Runner
     [['orders', ''], ['workers', ''], ['timeout', '%'], ['slow', '%'], ['crash', '%'], ['dup', '%']].forEach(([id, suffix]) => {
-      document.getElementById('inp-' + id).oninput = (e) => { document.getElementById('lbl-' + id).textContent = e.target.value + suffix; };
+      document.getElementById('inp-' + id).oninput = (e) => {
+        document.getElementById('lbl-' + id).textContent = e.target.value + suffix;
+        document.querySelectorAll('#preset-row .btn').forEach(b => b.classList.remove('preset-active'));
+      };
     });
-    function applyPreset(orders, workers, timeout, slow, crash, dup, recovery) {
+    function applyPreset(orders, workers, timeout, slow, crash, dup, recovery, key) {
       const vals = { orders, workers, timeout, slow, crash, dup };
       Object.entries(vals).forEach(([k, v]) => {
         document.getElementById('inp-' + k).value = v;
         document.getElementById('lbl-' + k).textContent = v + (['orders','workers'].includes(k) ? '' : '%');
       });
       document.getElementById('inp-recovery').checked = recovery;
+      document.querySelectorAll('#preset-row .btn').forEach(b => b.classList.toggle('preset-active', b.dataset.preset === key));
       showToast(`Preset loaded — click "Run Live Test"`);
     }
 
